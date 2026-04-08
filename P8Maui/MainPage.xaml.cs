@@ -2,22 +2,51 @@
 
 public partial class MainPage : ContentPage
 {
-	int count = 0;
+    string? translatedNumber;
 
-	public MainPage()
-	{
-		InitializeComponent();
-	}
+    public MainPage()
+    {
+        InitializeComponent();
+    }
 
-private void OnCounterClicked(object sender, EventArgs e)
-{
-    count += 5; 
+    private void OnTranslate(object sender, EventArgs e)
+    {
+        string enteredNumber = PhoneNumberText.Text;
+        translatedNumber = PhonewordTranslator.ToNumber(enteredNumber);
 
-    if (count == 1)
-        CounterBtn.Text = $"Clicked {count} time";
-    else
-        CounterBtn.Text = $"Clicked {count} times";
+        if (!string.IsNullOrEmpty(translatedNumber))
+        {
+            CallButton.IsEnabled = true;
+            CallButton.Text = "Call " + translatedNumber;
+        }
+        else
+        {
+            CallButton.IsEnabled = false;
+            CallButton.Text = "Call";
+        }
+    }
 
-    SemanticScreenReader.Announce(CounterBtn.Text);
-}
+    async void OnCall(object sender, System.EventArgs e)
+    {
+        if (await this.DisplayAlertAsync(
+            "Dial a Number",
+            "Would you like to call " + translatedNumber + "?",
+            "Yes",
+            "No"))
+        {
+            try
+            {
+                if (PhoneDialer.Default.IsSupported && !string.IsNullOrWhiteSpace(translatedNumber))
+                    PhoneDialer.Default.Open(translatedNumber);
+            }
+            catch (ArgumentNullException)
+            {
+                await DisplayAlertAsync("Unable to dial", "Phone number was not valid.", "OK");
+            }
+            catch (Exception)
+            {
+                await DisplayAlertAsync("Unable to dial", "Phone dialing failed.", "OK");
+            }
+        }
+    }
 }
